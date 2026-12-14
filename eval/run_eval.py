@@ -28,7 +28,8 @@ MCP_CONFIG = os.path.join(EVAL, "burp-mcp.json")
 
 # The agent's "hands": Burp MCP request tools + a scripting toolset so it can run
 # realistic scripted attacks (blind-SQLi char-by-char extraction loops, JWT forging,
-# encoding). Eval is sandboxed to authorized targets; bypassPermissions is set.
+# encoding). Runs in default permission mode: only ALLOWED_TOOLS are auto-approved,
+# so instructions injected by a target cannot reach other tools.
 ALLOWED_TOOLS = " ".join([
     "mcp__burp__send_http1_request",
     "mcp__burp__send_http2_request",
@@ -99,7 +100,7 @@ def run_agent(task, skills_on, model, max_turns, timeout):
     cmd = [
         "claude", "-p", task,
         "--mcp-config", MCP_CONFIG, "--strict-mcp-config",
-        "--permission-mode", "bypassPermissions",
+        "--permission-mode", "default",
         "--allowedTools", ALLOWED_TOOLS,
         "--max-turns", str(max_turns),
         "--model", model,
