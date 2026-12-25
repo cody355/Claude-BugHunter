@@ -26,16 +26,15 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EVAL = os.path.join(REPO, "eval")
 MCP_CONFIG = os.path.join(EVAL, "burp-mcp.json")
 
-# The agent's "hands": Burp MCP request tools + a scripting toolset so it can run
-# realistic scripted attacks (blind-SQLi char-by-char extraction loops, JWT forging,
-# encoding). Runs in default permission mode: only ALLOWED_TOOLS are auto-approved,
-# so instructions injected by a target cannot reach other tools.
+# The agent's "hands": Burp MCP request tools + curl/jq/openssl for requests and encoding.
+# No python3: it runs arbitrary code, so injected target content could reach it.
+# Runs in default permission mode: only ALLOWED_TOOLS are auto-approved.
 ALLOWED_TOOLS = " ".join([
     "mcp__burp__send_http1_request",
     "mcp__burp__send_http2_request",
     "mcp__burp__get_collaborator_interactions",
     "mcp__burp__generate_collaborator_payload",
-    "Bash(curl:*)", "Bash(python3:*)", "Bash(jq:*)", "Bash(openssl:*)",
+    "Bash(curl:*)", "Bash(jq:*)", "Bash(openssl:*)",
     "Bash(base64:*)", "Bash(echo:*)", "Bash(printf:*)",
 ])
 
