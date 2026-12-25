@@ -10,6 +10,8 @@ import json
 import os
 import re
 import subprocess
+import sys
+import tempfile
 import time
 
 ENGINE = os.path.dirname(os.path.abspath(__file__))
@@ -18,8 +20,10 @@ BURP_TOOLS = [
     "mcp__burp__send_http1_request", "mcp__burp__send_http2_request",
     "mcp__burp__get_collaborator_interactions", "mcp__burp__generate_collaborator_payload",
 ]
-# Narrowed: no python3 (arbitrary code). curl is kept because the hunt needs it; it can still reach any host.
-SHELL_TOOLS = ["Bash(curl:*)", "Bash(jq:*)", "Bash(base64:*)"]
+# Narrowed: no python3/jq/base64. curl is kept because the hunt is curl-first; curl_guard.py blocks its file-read/write flags.
+SHELL_TOOLS = ["Bash(curl:*)"]
+GUARD_HOOK = {"hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+    {"type": "command", "command": f"{sys.executable} {os.path.join(ENGINE, 'curl_guard.py')}"}]}]}}
 
 
 def run_agent(task, skills_on=False, model="claude-sonnet-4-6", max_turns=40, timeout=600):
@@ -32,12 +36,13 @@ def run_agent(task, skills_on=False, model="claude-sonnet-4-6", max_turns=40, ti
            "--permission-mode", "default",
            "--allowedTools", " ".join(allowed_tools),
            "--max-turns", str(max_turns), "--model", model,
-           "--output-format", "json"]
+           "--output-format", "json", "--settings", json.dumps(GUARD_HOOK)]
     if not skills_on:
         cmd.append("--disable-slash-commands")
     t0 = time.time()
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        with tempfile.TemporaryDirectory(prefix="bh-agent-") as empty:  # no project files/creds in agent cwd
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=empty)
     except subprocess.TimeoutExpired:
         return {"result": "", "error": "timeout", "duration_s": round(time.time() - t0, 1)}
     except (FileNotFoundError, OSError) as e:
